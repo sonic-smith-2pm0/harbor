@@ -1,3 +1,5 @@
+use crate::routes::Route;
+use crate::{HarborWallet, Message};
 use crate::{
     UnlockStatus, WelcomeStatus,
     components::{InputArgs, SvgIcon, h_button, h_input, harbor_logo, the_spinner},
@@ -7,8 +9,6 @@ use iced::{
     Theme,
     widget::{center, column, container, text},
 };
-
-use crate::{HarborWallet, Message};
 
 pub fn welcome(harbor: &HarborWallet) -> Element<Message> {
     let column = match harbor.init_status {
@@ -43,7 +43,10 @@ pub fn welcome(harbor: &HarborWallet) -> Element<Message> {
                 let action = if harbor.unlock_status == UnlockStatus::Unlocking {
                     None
                 } else {
-                    Some(Message::Init(harbor.password_input_str.clone()))
+                    Some(Message::Init {
+                        password: harbor.password_input_str.clone(),
+                        seed: None,
+                    })
                 };
 
                 let new_wallet = h_button(
@@ -52,6 +55,14 @@ pub fn welcome(harbor: &HarborWallet) -> Element<Message> {
                     harbor.unlock_status == UnlockStatus::Unlocking,
                 )
                 .on_press_maybe(action.clone())
+                .width(Length::Fill);
+
+                let recover_wallet_button = h_button(
+                    "Restore Wallet",
+                    SvgIcon::Restart,
+                    harbor.unlock_status == UnlockStatus::Unlocking,
+                )
+                .on_press(Message::Navigate(Route::Restore))
                 .width(Length::Fill);
 
                 let password_input = h_input(InputArgs {
@@ -65,10 +76,16 @@ pub fn welcome(harbor: &HarborWallet) -> Element<Message> {
                     ..InputArgs::default()
                 });
 
-                column![harbor_logo(), welcome_message, password_input, new_wallet]
-                    .spacing(32)
-                    .align_x(Alignment::Center)
-                    .width(Length::Fixed(350.))
+                column![
+                    harbor_logo(),
+                    welcome_message,
+                    password_input,
+                    new_wallet,
+                    recover_wallet_button
+                ]
+                .spacing(32)
+                .align_x(Alignment::Center)
+                .width(Length::Fixed(350.))
             }
         }
     };
